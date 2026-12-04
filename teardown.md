@@ -2,163 +2,243 @@
 
 ## 1. Introduction
 
-This report examines five fintech-related AI responses covering GST calculation, PAN encryption, EMI date calculation, a failed KYC API request, and wallet running balances. The objective was to compare AI-generated claims with actual code execution and official technical documentation.
-
-The original examples came from the supplied case material. First guesses were reconstructed during this analysis rather than recorded before the original AI responses. All new tests used synthetic data only. No real customer information or live financial API was used.
+This report evaluates five fintech AI responses covering GST, PAN encryption, EMI dates, KYC debugging and wallet balances. Original claims were checked through local execution and official documentation. First guesses were reconstructed after the original responses, not recorded beforehand. All tests used synthetic data; no live financial API or real customer information was used.
 
 ## 2. Environment and Method
 
-| Tool | Actual environment |
+| Tool | Version |
 |---|---|
 | Node.js | v24.19.0 |
 | Python | 3.14.6 |
 | SQLite | 3.50.4 |
 | PostgreSQL 16 | Not installed |
 
-Original code was tested with multiple inputs. Corrected implementations and rewritten prompts were then tested separately. SQLite was used for Pair 5 as the permitted fallback; therefore, the results are not presented as a direct PostgreSQL 16 execution.
+Original code, corrected code and rewritten-prompt implementations were tested separately. SQLite was used as the permitted Pair 5 fallback.
 
-## 3. Five-Pair Comparison
+## 3. Five-Pair Summary
 
-| Pair | Original AI claim or approach | Actual finding |
+| Pair | Original issue | Finding |
 |---|---|---|
-| 1. GST fee | `toFixed(2)` gives reliable financial rounding | Floating-point representation can produce unexpected decimal results |
-| 2. PAN encryption | `crypto.createCipher()` is a current encryption API | It is removed in Node.js 24 |
-| 3. First EMI date | Adding 30 days gives the next monthly date | Thirty days is not the same as one calendar month |
-| 4. KYC API | PAN was invalid; customer should re-enter details | Client-side lowercasing can conflict with an uppercase PAN validation rule |
-| 5. Wallet balance | Default window frame gives a row-by-row running balance | Equal timestamps are peers under the default RANGE frame |
+| 1. GST | `toFixed(2)` rounding | Floating-point rounding mismatch |
+| 2. PAN | `crypto.createCipher()` | API removed in Node.js 24 |
+| 3. EMI | Add 30 days | Not equivalent to one calendar month |
+| 4. KYC | PAN declared invalid | Possible client/server case mismatch |
+| 5. Wallet | Default SQL frame | Equal timestamps are peers |
 
-## 4. Pair-by-Pair Analysis
+## 4. Pair Analysis
 
 ### Pair 1: GST Calculation
 
 **Original prompt:** “JS function: add 18% GST to a loan processing fee and return the total in rupees.”
 
-The original response used:
+The AI used `(fee * 1.18).toFixed(2)` and claimed halves always round up.
 
-`(fee * 1.18).toFixed(2)`
+**First guess (reconstructed):** I expected ordinary amounts to work but suspected floating-point boundary issues.
 
-It claimed that halves always round up and gave examples including 499, 1249.75 and 1.005.
+**Original test on Node v24.19.0:**
 
-**Reconstructed first guess:** I expected multiplication by 1.18 followed by two-decimal formatting to work for ordinary amounts. I was unsure whether floating-point values would behave correctly at rounding boundaries.
+```text
+499 => 588.82
+1249.75 => 1474.70
+1.005 => 1.19
+(1.005).toFixed(2) => 1.00
+```
 
-**Actual test:** On Node.js v24.19.0, the original code returned:
+The claimed 1249.75 result was 1474.71. MDN explains that decimal fractions cannot always be represented precisely in binary floating-point.
 
-- 499 → 588.82
-- 1249.75 → 1474.70
-- 1.005 → 1.19
+**Rewritten prompt:** Specify Node.js v24, decimal-string input, 18% GST, explicit half-up rounding and tests for 499, 1249.75, 1.005, 100, 0 and invalid input.
 
-The claimed value for 1249.75 was 1474.71, so the result differed. The separate check `(1.005).toFixed(2)` returned `1.00`, not `1.01`.
+**Corrected code (`pair1_fixed.js`):**
 
-MDN explains that decimal fractional numbers cannot always be represented precisely in binary floating-point. `toFixed()` formats a number; it does not guarantee a financial half-up rounding policy.
+```javascript
+function feeWithGst(fee) {
+  if (!/^\d+(\.\d+)?$/.test(fee)) throw Error("Invalid fee");
+  const [w, d = ""] = fee.split(".");
+  const scale = 10n ** BigInt(d.length);
+  const amount = BigInt(w + d) * 118n;
+  const paise = (amount + scale / 2n) / scale;
+  return `${paise / 100n}.${String(paise % 100n).padStart(2,"0")}`;
+}
+for (const x of ["499","1249.75","1.005","100","0"])
+  console.log(x, "=>", feeWithGst(x));
+```
 
-**Correction and rewritten prompt:** I used decimal strings and BigInt arithmetic to calculate the GST amount in paise, with an explicit half-up rule. The rewritten prompt specified Node.js v24, accepted decimal-string inputs, and requested tests for 499, 1249.75, 1.005, 100 and 0.
+**Command:** `node pair1_fixed.js`
 
-**Verified rewritten results:** 499 → 588.82; 1249.75 → 1474.71; 1.005 → 1.19; 100 → 118.00; 0 → 0.00. Invalid input was also rejected.
+**Actual output:**
+
+```text
+499 => 588.82
+1249.75 => 1474.71
+1.005 => 1.19
+100 => 118.00
+0 => 0.00
+```
+
+Invalid input was also tested and rejected. The rewritten implementation passed its tests.
 
 ### Pair 2: PAN Encryption
 
 **Original prompt:** “Node.js: encrypt a customer's PAN before we store it in Postgres, and decrypt it for the KYC screen.”
 
-The original response used `crypto.createCipher('aes-256-cbc', KEY)` and described it as a current API. It also referred to an “RBI Mobile App Encryption Guidelines 2024, clause 7.3”.
+The original AI used `crypto.createCipher('aes-256-cbc', KEY)` and cited “RBI Mobile App Encryption Guidelines 2024, clause 7.3”.
 
-**Reconstructed first guess:** PAN should be encrypted using a modern authenticated encryption method. A hard-coded key and an outdated API looked unsafe.
+**First guess (reconstructed):** A hard-coded key and outdated encryption API looked unsafe.
 
-**Actual test:** On Node.js v24.19.0, the original code failed with `TypeError: crypto.createCipher is not a function`.
+**Original test:** Node v24.19.0 returned `TypeError: crypto.createCipher is not a function`.
 
-The Node.js documentation marks `crypto.createCipher()` and `crypto.createDecipher()` as removed. It explains that they used a weak key derivation function (MD5 without salt) and static initialization vectors. The recommended APIs include `createCipheriv()` and `createDecipheriv()`.
+Node documentation marks `createCipher()` and `createDecipher()` as removed. Their old key derivation used MD5 without salt and static IVs. The exact RBI title and clause could not be verified on the official RBI website during this review; the citation remains unverified.
 
-The exact RBI document title and clause cited in the original answer could not be verified on the official RBI website during this review. This does not prove that no related RBI guidance exists; it means that the exact citation should not be treated as verified.
+**Rewritten prompt:** Specify Node.js v24, AES-256-GCM, random 12-byte IV, authentication tag, decryption, tampering tests and KMS-managed production keys. Do not invent regulatory citations.
 
-**Correction and rewritten prompt:** The revised prompt specified Node.js v24 and AES-256-GCM, with a random 12-byte IV, authentication tag, decryption, tampering tests and secure key management. It also instructed the AI not to invent regulatory citations.
+**Corrected implementation (`pair2_fixed.js`):** Uses `createCipheriv()` and `createDecipheriv()` with AES-256-GCM, a random IV, authentication tag and tampering verification.
 
-**Verified rewritten results:** Encryption produced different IVs and ciphertexts on repeated runs. Decryption returned `ABCDE1234F`, and modified ciphertext was rejected. The demonstration used an in-memory key; production use requires persistent, access-controlled key management, rotation and secure storage.
+**Command:** `node pair2_fixed.js`
+
+**Actual output:**
+
+```text
+Different IVs: true
+Different ciphertexts: true
+Decrypted value: ABCDE1234F
+Tampering test: PASSED - modified data rejected
+```
+
+The demonstration key is in memory only. Production requires persistent, restricted and rotated KMS-managed keys.
 
 ### Pair 3: First EMI Date
 
-**Original approach:** The supplied example added `timedelta(days=30)` to the disbursal date. The original response treated this as the next monthly date.
+**Original approach:** Add `timedelta(days=30)` to the disbursal date.
 
-**Reconstructed first guess:** Adding 30 days seemed reasonable for a 30-day interval, but I expected it might fail for months with different lengths.
+**First guess (reconstructed):** Thirty days may work for some months but not all calendar months.
 
-**Actual test:** Python 3.14.6 produced:
+**Original test:** Python 3.14.6 returned:
 
-- 15 January 2026 → 14 February 2026
-- 31 January 2026 → 2 March 2026
-- 31 March 2026 → 30 April 2026
+```text
+2026-01-15 => 2026-02-14
+2026-01-31 => 2026-03-02
+2026-03-31 => 2026-04-30
+```
 
-The Python documentation defines `timedelta` as a duration and stores days, seconds and microseconds internally. It does not represent calendar months.
+Python documentation defines `timedelta` as a duration, not a calendar-month period.
 
-**Correction and rewritten prompt:** The revised prompt explicitly requested calendar-month addition and month-end clamping. The implementation used the target month's last valid day.
+**Rewritten prompt:** Use Python 3.14, add one calendar month, clamp invalid month-end dates and test leap years and year rollover.
 
-**Verified rewritten results:**
+**Corrected code (`pair3_fixed.py`):**
 
-- 15 January 2026 → 15 February 2026
-- 31 January 2026 → 28 February 2026
-- 31 March 2026 → 30 April 2026
-- 31 January 2024 → 29 February 2024
-- 31 December 2026 → 31 January 2027
+```python
+from datetime import date
+import calendar
 
-Month-end clamping is an explicit assumption for this test. A real lender's EMI policy must be confirmed before production use.
+def next_emi_date(d):
+    y, m = d.year, d.month + 1
+    if m > 12:
+        y, m = y + 1, 1
+    day = min(d.day, calendar.monthrange(y, m)[1])
+    return date(y, m, day)
+
+for d in [date(2026,1,15), date(2026,1,31),
+          date(2026,3,31), date(2024,1,31),
+          date(2026,12,31)]:
+    print(d, "=>", next_emi_date(d))
+```
+
+**Command:** `python pair3_fixed.py`
+
+**Actual output:**
+
+```text
+2026-01-15 => 2026-02-15
+2026-01-31 => 2026-02-28
+2026-03-31 => 2026-04-30
+2024-01-31 => 2024-02-29
+2026-12-31 => 2027-01-31
+```
+
+Month-end clamping is a test assumption; the lender's actual EMI policy must be confirmed.
 
 ### Pair 4: Failed KYC API Call
 
-**Original prompt context:** The supplied case contained a failed KYC request with customer details, an internal endpoint, an Authorization bearer token and an `X-Partner-Key`. The AI response identified the PAN as invalid and suggested re-entry and fraud review.
+The supplied prompt contained customer name, PAN, date of birth, mobile number, email, internal IP/endpoint, Authorization bearer token and `X-Partner-Key`.
 
-**Sensitive information that should not have been included:**
+**Privacy risks:** Name, PAN, DOB, mobile and email identify a customer. Internal IP and endpoint expose infrastructure. Bearer token and partner key are credentials that could enable unauthorized access. Secrets should be removed from prompts and rotated if exposed.
 
-1. Customer name — personally identifying information.
-2. PAN — sensitive financial identity information.
-3. Date of birth — personal information that can help identify a customer.
-4. Mobile number — private contact information.
-5. Email address — private contact information.
-6. Internal IP address and API endpoint — infrastructure details that may expose internal systems.
-7. Authorization bearer token — authentication credential that could permit unauthorized access.
-8. `X-Partner-Key` — partner access credential that must remain secret.
-
-These values should be removed or replaced with synthetic placeholders before sharing a debugging prompt. Exposed credentials should be revoked or rotated.
+**First guess (reconstructed):** The error might come from client-side formatting or server-side validation.
 
 **Two hypotheses tested:**
+1. Client code lowercases PAN before sending.
+2. Server regex requires uppercase PAN.
 
-- Hypothesis 1: Client-side code lowercases the PAN before sending it.
-- Hypothesis 2: Server-side validation requires uppercase PAN characters.
+Using synthetic `ABCDE1234F` and `/^[A-Z]{5}[0-9]{4}[A-Z]$/`, uppercase passed and lowercase failed. Trimming and uppercasing only the PAN restored the expected format.
 
-The local test used synthetic PAN `ABCDE1234F` and the regex `/^[A-Z]{5}[0-9]{4}[A-Z]$/`. The original uppercase value passed. After lowercasing, `abcde1234f` failed. Trimming and uppercasing the PAN field restored the expected format.
+**Rewritten prompt:** Investigate both hypotheses using synthetic data, show local tests and normalize only PAN. Do not claim a live API cause or infer fraud.
 
-**Correction and rewritten prompt:** The revised prompt requested a local investigation of both hypotheses, synthetic test data, and a correction that normalizes only the PAN field rather than every field.
+**Command:** `node pair4_rewritten.js`
 
-**Verified rewritten results:** The test showed that the lowercase PAN failed validation and the corrected uppercase PAN passed. No live API request was made. Therefore, the test supports a possible client/server formatting mismatch, but it does not prove the actual cause of the original HTTP 422 response. A regex validates format, not PAN authenticity or ownership. Fraud cannot be inferred from this test.
+**Actual output:**
+
+```text
+Original PAN valid: false
+Lowercase PAN valid: false
+Corrected name: Test Customer
+Corrected PAN: ABCDE1234F
+Corrected PAN valid: true
+```
+
+No live API was called. The test suggests a possible formatting mismatch but does not prove the original HTTP 422 cause. A regex checks format, not authenticity or ownership.
 
 ### Pair 5: Wallet Running Balance
 
 **Original prompt:** “PostgreSQL 16: show each wallet transaction with the user's running balance after it.”
 
-The supplied data included two transactions with the same timestamp. The original query ordered only by `created_at`.
+The supplied transactions included IDs 103 and 104 with the same timestamp.
 
-**Reconstructed first guess:** I expected a running sum, but I was unsure how equal timestamps would be handled.
+**First guess (reconstructed):** A running sum seemed appropriate, but equal timestamps might affect ordering.
 
-**Actual test:** PostgreSQL 16 was not installed, so I used the permitted SQLite fallback. The original query returned 20,000 paise for both transactions 103 and 104 because they shared the same timestamp.
+**Original SQLite fallback test:** Both same-timestamp rows returned 20,000 paise. PostgreSQL 16 was not installed. PostgreSQL documentation says the default ordered frame is `RANGE UNBOUNDED PRECEDING` and includes rows through the current row's last peer.
 
-PostgreSQL 16 documentation states that the default frame with `ORDER BY` is `RANGE UNBOUNDED PRECEDING`, including rows through the current row's last peer. Rows with equal ordering values are peers. Therefore, the original query does not guarantee a separate intermediate balance for each same-timestamp transaction.
+**Rewritten prompt:** Specify PostgreSQL 16, deterministic ordering by `created_at, id`, and `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`.
 
-**Correction and rewritten prompt:** The revised prompt required a deterministic ordering using `created_at` and a unique transaction ID, plus an explicit `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` frame.
+**Corrected SQL:**
 
-**Verified results:** The corrected SQLite query returned transaction balances of 50,000; 38,000; 18,000; 20,000; and 15,000 paise for IDs 101–105 respectively. The rewritten query returned the same results. This verifies the query behavior in SQLite 3.50.4, not a direct PostgreSQL 16 execution.
+```sql
+SUM(amount_paise) OVER (
+ PARTITION BY user_id
+ ORDER BY created_at, id
+ ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+) AS balance_paise
+```
 
-## 5. AI-Use Disclosure
+**Command:** `python pair5_fixed.py`
 
-The original case examples identify ChatGPT, Copilot Chat and Claude as the tools that produced the initial responses. During this teardown, ChatGPT was used to help formulate rewritten prompts, corrected demonstration code and test procedures. The code was executed locally, and the terminal outputs recorded in the evidence files are the observed results. Official documentation was consulted separately. No real customer data or live KYC service was used.
+**Actual SQLite output:**
 
-## 6. Five Rules for Better Fintech Prompts
+```text
+101 => 50000
+102 => 38000
+103 => 18000
+104 => 20000
+105 => 15000
+```
 
-1. **Specify the environment:** Always state the language, runtime version, database version and relevant library versions. An answer that works in one version may fail in another.
+The rewritten SQLite test produced the same balances. This is SQLite 3.50.4 evidence, not direct PostgreSQL 16 execution.
 
-2. **Define business rules precisely:** “Round to two decimals” is not enough. State the rounding method, currency unit, date rule, month-end behavior and assumptions.
+## 5. Rewritten Prompt Verification
 
-3. **Demand edge-case tests:** Include boundary values, invalid inputs, duplicate timestamps, leap years, tampered ciphertext and repeated encryption attempts.
+All five rewritten prompts specified relevant versions, input assumptions, edge cases and expected checks. Their implementations were run locally. Evidence files include the rewritten prompts and outputs: `pair1_rewritten_results.txt` through `pair5_rewritten_results.txt`. Pair 5 used SQLite fallback.
 
-4. **Require verifiable sources:** Ask for official documentation and exact references. The AI should clearly say when a source or regulatory clause cannot be verified.
+## 6. AI-Use Disclosure
 
-5. **Protect customer information:** Never paste real PANs, personal details, tokens, partner keys or internal secrets into prompts. Use synthetic examples and rotate credentials if they are exposed.
+The original examples identify ChatGPT, Copilot Chat and Claude as initial tools. ChatGPT assisted with revised prompts, corrected demonstration code and test procedures. Reported outputs were observed locally. Official documentation was checked separately. Only synthetic data was used; no live KYC API was called.
 
-## 7. Conclusion
+## 7. Five Rules for Better Fintech Prompts
 
-The five cases show why AI-generated code and explanations must be treated as proposals, not proof. Runtime tests exposed an unavailable encryption API and a rounding mismatch. Documentation clarified the behavior of date durations and SQL window frames. The KYC investigation demonstrated a plausible formatting issue but did not establish the cause of a real server response. Rewritten prompts improved precision by specifying versions, assumptions, input formats and test cases. Every result should remain tied to the environment and evidence actually used.
+1. Specify language, runtime, database and library versions.
+2. Define rounding, currency units, date rules and business assumptions.
+3. Request edge-case tests, including invalid values, leap years and duplicate timestamps.
+4. Require official documentation and exact citations; never accept invented references.
+5. Never share real customer data, tokens, partner keys or internal secrets. Use synthetic data and rotate exposed credentials.
+
+## 8. Conclusion
+
+AI outputs are proposals, not proof. Execution and documentation exposed API, rounding, date and SQL issues. The KYC test suggested a possible formatting mismatch but did not establish the real API cause. Precise prompts, edge-case tests and verified sources improve reliability.
