@@ -1,0 +1,21 @@
+PAIR 2 – CORRECTED CODE TEST RESULTS
+
+Environment:
+Node.js v24.19.0
+
+Command:
+node pair2_fixed.js
+
+Actual output:
+Different IVs: true
+Different ciphertexts: true
+Decrypted value: ABCDE1234F
+Tampering test: PASSED - modified data rejected
+
+Verification:
+The corrected AES-256-GCM implementation generated different random IVs and ciphertexts for repeated encryption of the same test value.
+The encrypted value was successfully decrypted.
+Modified encrypted data was rejected by the authentication check.
+
+Security note:
+This is an educational demonstration. The key is generated randomly in memory and is lost when the process exits. Production use requires persistent KMS-managed keys, key rotation and restricted access.

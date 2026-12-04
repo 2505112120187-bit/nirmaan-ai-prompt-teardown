@@ -1,0 +1,78 @@
+PAIR 4 – FAILED KYC API CALL
+
+Original AI tool:
+ChatGPT
+
+Sensitive information present in the original prompt:
+
+1. Customer name – personal information.
+2. PAN – sensitive financial identity information.
+3. Date of birth – personal information.
+4. Mobile number – personal contact information.
+5. Email – personal contact information.
+6. Internal IP address and API endpoint – infrastructure information.
+7. Authorization bearer token – authentication credential.
+8. X-Partner-Key – partner access credential.
+
+Security finding:
+Customer information and authentication credentials should not be pasted into public AI prompts. Credentials can expose systems to unauthorized access. Internal infrastructure details can also increase security risk.
+
+Testing limitation:
+Only synthetic test data will be used. No real customer information, credentials or live KYC API requests will be used.
+
+
+HYPOTHESIS TESTING
+
+Environment:
+Node.js v24.19.0
+
+Command:
+node pair4_test.js
+
+Actual output:
+Original PAN: ABCDE1234F
+PAN after client normalisation: abcde1234f
+Original PAN passes server regex: true
+Lowercase PAN passes server regex: false
+Corrected PAN: ABCDE1234F
+Corrected PAN passes server regex: true
+
+Hypothesis 1:
+The client lowercases every form field.
+Result: Confirmed by local test.
+
+Hypothesis 2:
+The server PAN regex accepts uppercase characters only.
+Result: Confirmed using the supplied regex in a local test.
+
+Likely cause:
+Client-side lowercasing can make a valid PAN fail an uppercase-only server validation rule.
+
+Customer impact:
+A valid customer PAN may be rejected, preventing KYC submission.
+
+Limitation:
+No live API request was made. The actual HTTP 422 root cause remains unconfirmed.
+
+
+CORRECTED CODE TEST RESULTS
+
+Environment:
+Node.js v24.19.0
+
+Command:
+node pair4_fixed.js
+
+Actual output:
+Corrected name: Test Customer
+Corrected PAN: ABCDE1234F
+PAN valid: true
+
+Verification:
+The corrected implementation trims whitespace and converts PAN to uppercase before format validation.
+
+Conclusion:
+The local test confirms that the corrected PAN passes the supplied uppercase-only regex. This validates the proposed client-side correction, but does not prove that the actual API's HTTP 422 error has been fixed.
+
+Security limitation:
+The regex checks PAN format only. It does not verify PAN authenticity or ownership.

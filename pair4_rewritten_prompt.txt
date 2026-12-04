@@ -1,0 +1,18 @@
+## Pair 4 – Rewritten Prompt: Failed KYC API Call
+
+Act as a Node.js 24 debugging assistant. Diagnose a possible HTTP 422 validation error using synthetic test data only.
+
+Requirements:
+1. Never request or include real customer names, PAN, date of birth, mobile numbers, email addresses, bearer tokens, partner keys, internal IP addresses or private API URLs.
+2. Explain how client-side normalisation can affect server-side validation.
+3. Test two separate hypotheses:
+   - The client lowercases all submitted fields.
+   - The server PAN validation regex accepts uppercase characters only.
+4. Provide a runnable local JavaScript test using fictional data.
+5. Show original, lowercased and corrected PAN validation results.
+6. Suggest a safe correction: trim whitespace and uppercase only the PAN field before validation.
+7. Clearly distinguish local test evidence from actual server behaviour.
+8. Do not claim that the HTTP 422 root cause is confirmed without server logs or a controlled API test.
+9. Explain customer impact without assuming fraud.
+
+Provide complete runnable code, expected output and limitations.

@@ -1,0 +1,25 @@
+PAIR 4 – REWRITTEN PROMPT VERIFICATION
+
+Environment:
+Node.js v24.19.0
+
+Command:
+node pair4_rewritten.js
+
+Actual output:
+Original PAN valid: false
+Lowercase PAN valid: false
+Corrected name: Test Customer
+Corrected PAN: ABCDE1234F
+Corrected PAN valid: true
+
+Verification:
+The original PAN with surrounding whitespace failed the supplied regex.
+The lowercase PAN also failed.
+After trimming whitespace and converting PAN to uppercase, validation passed.
+
+Conclusion:
+The rewritten implementation correctly demonstrates the normalisation and validation issue using synthetic data.
+
+Limitation:
+This is a local regex test. No live KYC API was contacted, so the actual HTTP 422 root cause remains unconfirmed.

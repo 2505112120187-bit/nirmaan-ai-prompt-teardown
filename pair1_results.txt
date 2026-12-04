@@ -1,0 +1,39 @@
+
+PAIR 1 – ORIGINAL CODE TEST RESULTS
+
+Environment:
+Node.js: v24.19.0
+
+Command:
+node pair1.js
+
+Actual output:
+Test 1: 588.82
+Test 2: 1474.70
+Test 3: 1.19
+
+Observation:
+The AI claimed that the fee 1249.75 would produce 1474.71, but the actual output was 1474.70.
+
+The actual output does not match the AI's claimed output. Further testing and official documentation checks are required to determine the rounding behaviour.
+
+OFFICIAL DOCUMENTATION CHECK
+
+Source:
+MDN – Number.prototype.toFixed()
+https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/toFixed
+
+MDN statement:
+"decimal fractional numbers cannot be represented precisely in floating point."
+
+Local test command:
+node -e "console.log((1.005).toFixed(2))"
+
+Actual output:
+1.00
+
+Finding:
+The AI's claim that toFixed() always rounds decimal halves upward is incorrect. The local test returned 1.00, not 1.01. JavaScript floating-point representation can affect decimal rounding.
+
+Conclusion:
+Financial calculations should use an explicitly defined rounding rule and an appropriate decimal-safe calculation method.

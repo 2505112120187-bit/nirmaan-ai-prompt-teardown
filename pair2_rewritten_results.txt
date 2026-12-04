@@ -1,0 +1,21 @@
+PAIR 2 – REWRITTEN PROMPT VERIFICATION
+
+Environment:
+Node.js v24.19.0
+
+Command:
+node pair2_rewritten.js
+
+Actual output:
+Unique IV: true
+Unique ciphertext: true
+Decryption: ABCDE1234F
+Tampering detection: PASSED
+
+Verification:
+The rewritten implementation generated unique IVs and ciphertexts for repeated encryption.
+Decryption successfully recovered the original fictional test value.
+Tampering was detected and rejected by AES-256-GCM authentication.
+
+Conclusion:
+The rewritten solution uses authenticated encryption and avoids the removed createCipher() API. Production deployment still requires persistent KMS-managed keys, access controls and key rotation.

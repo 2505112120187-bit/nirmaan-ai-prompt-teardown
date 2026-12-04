@@ -1,0 +1,22 @@
+## Pair 1 – Rewritten Prompt: GST Fee Calculator
+
+Write a JavaScript function compatible with Node.js v24 that calculates an 18% GST-inclusive total for a loan processing fee.
+
+Requirements:
+1. Accept the fee as a non-negative decimal string, such as `"499"` or `"1249.75"`.
+2. Calculate GST and return the final amount in Indian rupees, rounded to exactly two decimal places.
+3. Use an explicitly defined round-half-up rule at the nearest paisa.
+4. Do not rely on ordinary floating-point multiplication or `toFixed()` alone for financial rounding. Use decimal-safe arithmetic, such as BigInt.
+5. Reject invalid inputs, negative fees, empty strings and malformed decimal values with a clear error.
+6. Return the result as a string with exactly two decimal places.
+
+Test the function with:
+- `"499"` → `"588.82"`
+- `"1249.75"` → `"1474.71"`
+- `"1.005"` → `"1.19"`
+- `"100"` → `"118.00"`
+- `"0"` → `"0.00"`
+
+Also test invalid input and explain why the original `(fee * 1.18).toFixed(2)` approach may produce unexpected financial rounding results.
+
+Provide complete runnable code and actual expected outputs.

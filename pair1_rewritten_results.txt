@@ -1,0 +1,22 @@
+PAIR 1 – REWRITTEN PROMPT VERIFICATION
+
+Environment:
+Node.js v24.19.0
+
+Command:
+node pair1_rewritten.js
+
+Actual output:
+499 => 588.82
+1249.75 => 1474.71
+1.005 => 1.19
+100 => 118.00
+0 => 0.00
+Invalid input test: Invalid fee: enter a non-negative decimal string
+
+Verification:
+All five valid test cases produced the expected GST-inclusive amounts.
+The negative input "-100" was rejected with a clear error message.
+
+Conclusion:
+The rewritten implementation follows the specified 18% GST calculation and explicit half-up rounding rule. It uses BigInt-based decimal arithmetic instead of relying on floating-point multiplication and toFixed() alone.

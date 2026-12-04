@@ -1,0 +1,44 @@
+PAIR 2 – ORIGINAL CODE TEST RESULTS
+
+Environment:
+Node.js v24.19.0
+
+Command:
+node pair2.js
+
+Actual error:
+TypeError: crypto.createCipher is not a function
+
+Result:
+Original AI-generated code failed before encryption.
+No ciphertext was produced.
+
+Official documentation:
+Node.js DEP0106
+https://nodejs.org/download/release/v24.0.0/docs/api/deprecations.html
+
+Documentation finding:
+crypto.createCipher() and crypto.createDecipher() were removed in Node.js v22. They used weak key derivation (MD5 without salt) and static initialization vectors.
+
+Conclusion:
+The AI's claim that the API is current is incorrect. Its claim that the API automatically generates a random IV is also unsupported and contradicted by the documented static-IV weakness.
+
+RBI REGULATORY CLAIM VERIFICATION
+
+Search date:
+4 December 2026
+
+Claim made by AI:
+"RBI Mobile App Encryption Guidelines 2024, clause 7.3"
+
+Official source searched:
+Reserve Bank of India – rbi.org.in
+
+Search finding:
+The exact document title and clause cited by the AI could not be verified in the RBI official search.
+
+Related official RBI material:
+RBI's mobile application security controls discuss device/application encryption and protection of sensitive customer information.
+
+Conclusion:
+The AI's specific regulatory citation is unverified. It must not be presented as an authentic RBI guideline without an exact official document and clause reference.

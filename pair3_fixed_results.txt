@@ -1,0 +1,21 @@
+PAIR 3 – CORRECTED CODE TEST RESULTS
+
+Environment:
+Python 3.14.6
+
+Command:
+python pair3_fixed.py
+
+Actual output:
+2026-01-15 => 2026-02-15
+2026-01-31 => 2026-02-28
+2026-03-31 => 2026-04-30
+2024-01-31 => 2024-02-29
+2026-12-31 => 2027-01-31
+
+Verification:
+All five test cases produced the expected next-calendar-month dates.
+The implementation correctly handles month-end dates, leap-year February and year rollover.
+
+Policy note:
+Month-end clamping is an explicitly selected assumption for this test. A real lender's EMI date policy must be confirmed before production use.

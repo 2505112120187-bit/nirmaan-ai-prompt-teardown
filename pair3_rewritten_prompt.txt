@@ -1,0 +1,20 @@
+## Pair 3 – Rewritten Prompt: First EMI Date Calculator
+
+Write complete Python 3.14 code to calculate the first EMI date one calendar month after a loan disbursal date.
+
+Requirements:
+1. Use Python `datetime.date` and the `calendar` module.
+2. Do not use `timedelta(days=30)` to calculate a calendar month.
+3. If the next month does not contain the original day, use the last day of that month (month-end clamping).
+4. Handle year rollover correctly.
+5. Handle leap-year February correctly.
+6. Explain the month-end assumption and state that actual lender policy must be confirmed.
+
+Test these inputs:
+- 15 January 2026 → 15 February 2026
+- 31 January 2026 → 28 February 2026
+- 31 March 2026 → 30 April 2026
+- 31 January 2024 → 29 February 2024
+- 31 December 2026 → 31 January 2027
+
+Provide complete runnable code and expected output.

@@ -1,0 +1,20 @@
+## Pair 2 – Rewritten Prompt: Secure PAN Encryption
+
+Write complete runnable JavaScript code compatible with Node.js v24 using the built-in `crypto` module.
+
+Requirements:
+1. Encrypt a PAN-like test string before storage using AES-256-GCM.
+2. Use a unique cryptographically secure random 12-byte IV for every encryption.
+3. Store and return the IV, encrypted data and authentication tag together.
+4. Implement decryption and verify the authentication tag.
+5. Never hard-code encryption keys or derive keys from passwords using weak methods.
+6. Explain how a production application should use a persistent KMS-managed key, access restrictions and key rotation.
+7. Do not claim that an unverified RBI guideline or clause is mandatory. Cite the exact official Node.js documentation for the APIs used.
+
+Tests required:
+- Encrypt the same fictional PAN-like value twice and verify that IVs and ciphertexts differ.
+- Decrypt the original ciphertext successfully.
+- Modify the ciphertext and verify that authentication rejects it.
+- Show complete runnable code and actual expected output.
+
+Use fictional test data only. Do not request real PAN numbers, customer information or credentials.

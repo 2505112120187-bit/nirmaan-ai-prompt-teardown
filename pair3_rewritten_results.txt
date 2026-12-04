@@ -1,0 +1,21 @@
+PAIR 3 – REWRITTEN PROMPT VERIFICATION
+
+Environment:
+Python 3.14.6
+
+Command:
+python pair3_rewritten.py
+
+Actual output:
+2026-01-15 => 2026-02-15
+2026-01-31 => 2026-02-28
+2026-03-31 => 2026-04-30
+2024-01-31 => 2024-02-29
+2026-12-31 => 2027-01-31
+
+Verification:
+All five test cases produced the expected next-calendar-month dates.
+The implementation handles month-end clamping, leap-year February and year rollover.
+
+Conclusion:
+The rewritten implementation calculates a calendar month instead of adding a fixed 30-day duration. The selected month-end policy must be confirmed with the lender before production use.

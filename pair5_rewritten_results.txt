@@ -1,0 +1,19 @@
+Pair 5 - Rewritten Prompt Execution Evidence
+
+Environment:
+Python 3.14.6
+SQLite 3.50.4
+PostgreSQL 16 was not installed.
+SQLite was used as the permitted fallback.
+
+Actual output:
+(101, '2026-01-01 10:00:00', 50000, 50000)
+(102, '2026-01-02 10:00:00', -12000, 38000)
+(103, '2026-01-03 10:00:00', -20000, 18000)
+(104, '2026-01-03 10:00:00', 2000, 20000)
+(105, '2026-01-04 10:00:00', -5000, 15000)
+
+Result:
+The rewritten query uses ORDER BY created_at, id and an explicit ROWS frame.
+The two transactions with the same timestamp are processed separately.
+All five balances match the expected results.

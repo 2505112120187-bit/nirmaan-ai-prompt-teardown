@@ -1,0 +1,30 @@
+## Pair 5 – Rewritten Prompt: Wallet Running Balance
+
+Write a PostgreSQL 16 SQL query to calculate the running wallet balance for each transaction.
+
+Table schema:
+- id
+- user_id
+- created_at
+- amount_paise
+- note
+
+Requirements:
+1. Partition transactions by user_id.
+2. Order transactions by created_at and the unique transaction id.
+3. Explicitly specify `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`.
+4. Do not rely on the database's default window frame.
+5. Explain why transactions with identical timestamps can become peers when ordering only by created_at.
+6. Return transaction id, timestamp, amount and running balance in paise.
+7. Do not convert paise into rupees unless requested.
+
+Test data must include five transactions, including two transactions with the same timestamp.
+
+Expected running balances:
+- Transaction 101: 50000
+- Transaction 102: 38000
+- Transaction 103: 18000
+- Transaction 104: 20000
+- Transaction 105: 15000
+
+Explain the difference between RANGE and ROWS window frames. Cite the official PostgreSQL 16 documentation and provide complete runnable SQL.

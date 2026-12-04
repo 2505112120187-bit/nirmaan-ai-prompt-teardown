@@ -1,0 +1,36 @@
+PAIR 3 – ORIGINAL CODE TEST RESULTS
+
+Environment:
+Python 3.14.6
+
+Command:
+python pair3.py
+
+Actual output:
+2026-01-15 => 2026-02-14
+2026-01-31 => 2026-03-02
+2026-03-31 => 2026-04-30
+
+Observation:
+Adding 30 days does not always produce the same date in the next calendar month.
+
+The first two results differ from the expected calendar-month dates. The third result happens to match.
+
+Conclusion:
+timedelta(days=30) represents a fixed duration, not a calendar-month calculation. The lender's month-end EMI policy must also be specified.
+
+
+OFFICIAL DOCUMENTATION CHECK
+
+Source:
+Python 3.14 – datetime documentation
+https://docs.python.org/3.14/library/datetime.html
+
+Documentation statement:
+"A duration expressing the difference between two datetime or date instances."
+
+Finding:
+timedelta represents a duration. Its stored units are days, seconds and microseconds. It does not represent a calendar month.
+
+Conclusion:
+Using timedelta(days=30) cannot reliably calculate the next calendar month's EMI date. A separate calendar-month rule and lender-approved month-end policy are required.

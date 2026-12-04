@@ -1,0 +1,17 @@
+PAIR 1 – CORRECTED CODE TEST RESULTS
+
+Environment:
+Node.js: v24.19.0
+
+Command:
+node pair1_fixed.js
+
+Actual output:
+Fee 499 => 588.82
+Fee 1249.75 => 1474.71
+Fee 1.005 => 1.19
+Fee 100 => 118.00
+Fee 0 => 0.00
+
+Observation:
+The corrected implementation produced the expected GST-inclusive amounts for all five test inputs. It uses decimal-string parsing and BigInt arithmetic to calculate the amount in paise and apply explicit half-up rounding.
